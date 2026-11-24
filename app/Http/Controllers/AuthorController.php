@@ -4,62 +4,75 @@ namespace App\Http\Controllers;
 
 use App\Models\Author;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class AuthorController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        return Author::withCount('books')->orderBy('last_name')->get();
+        $authors = Author::withCount('books')->orderBy('last_name')->get();
+
+        return view('authors.index', compact('authors'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        //
+        $author = new Author(['is_active' => true]);
+
+        return view('authors.create', compact('author'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
     public function store(Request $request)
     {
-        //
+        $validated = $request->validate([
+            'first_name' => ['required', 'string', 'max:100'],
+            'last_name' => ['required', 'string', 'max:150'],
+            'email' => ['nullable', 'email', 'max:255', 'unique:authors,email'],
+            'birth_year' => ['nullable', 'integer', 'between:1000,' . date('Y')],
+            'bio' => ['nullable', 'string', 'max:5000'],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $author = Author::create($validated);
+
+        return redirect()->route('authors.show', $author)
+            ->with('success', 'Autor je dodan.');
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show(Author $author)
     {
-        return $author->load('books');
+        $author->load('books');
+
+        return view('authors.show', compact('author'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(Author $author)
     {
-        //
+        return view('authors.edit', compact('author'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, Author $author)
     {
-        //
+        $validated = $request->validate([
+            'first_name' => ['required', 'string', 'max:100'],
+            'last_name' => ['required', 'string', 'max:150'],
+            'email' => ['nullable', 'email', 'max:255', Rule::unique('authors', 'email')->ignore($author)],
+            'birth_year' => ['nullable', 'integer', 'between:1000,' . date('Y')],
+            'bio' => ['nullable', 'string', 'max:5000'],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $author->update($validated);
+
+        return redirect()->route('authors.show', $author)
+            ->with('success', 'Promjene su spremljene.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(Author $author)
     {
-        //
+        $author->delete();
+
+        return redirect()->route('authors.index')
+            ->with('success', 'Autor je obrisan.');
     }
 }

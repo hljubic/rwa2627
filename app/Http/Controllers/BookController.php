@@ -2,64 +2,62 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\BookRequest;
+use App\Models\Author;
 use App\Models\Book;
-use Illuminate\Http\Request;
 
 class BookController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index()
     {
-        return Book::with('author')->latest('published_at')->get();
+        $books = Book::with('author')->latest()->get();
+
+        return view('books.index', compact('books'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        //
+        $book = new Book(['language' => 'hr', 'copies' => 1, 'is_available' => true]);
+        $authors = Author::orderBy('last_name')->get();
+
+        return view('books.create', compact('book', 'authors'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function store(BookRequest $request)
     {
-        //
+        $book = Book::create($request->validated());
+
+        return redirect()->route('books.show', $book)
+            ->with('success', 'Knjiga je dodana.');
     }
 
-    /**
-     * Display the specified resource.
-     */
     public function show(Book $book)
     {
-        return $book->load('author');
+        $book->load('author');
+
+        return view('books.show', compact('book'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
     public function edit(Book $book)
     {
-        //
+        $authors = Author::orderBy('last_name')->get();
+
+        return view('books.edit', compact('book', 'authors'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Book $book)
+    public function update(BookRequest $request, Book $book)
     {
-        //
+        $book->update($request->validated());
+
+        return redirect()->route('books.show', $book)
+            ->with('success', 'Promjene su spremljene.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
     public function destroy(Book $book)
     {
-        //
+        $book->delete();
+
+        return redirect()->route('books.index')
+            ->with('success', 'Knjiga je obrisana.');
     }
 }
